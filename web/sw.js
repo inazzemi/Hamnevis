@@ -1,5 +1,5 @@
 // Keeps the page itself, so that it opens without internet. The models are kept by worker.js.
-const VERSION = '79bfaa354004';
+const VERSION = 'b514f4a0ec1c';
 const FILES = ['./', './style.css', './app.js', './worker.js', './recorder.js', './catalog.js', './engine.wasm', './icon.svg', './icon-192.png', './tabaghe.svg',
   './manifest.webmanifest', './fonts/Vazirmatn-Regular.woff2', './fonts/Vazirmatn-SemiBold.woff2'];
 const NAME = 'hamnevis-page-' + VERSION;
