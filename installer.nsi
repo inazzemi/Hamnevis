@@ -10,10 +10,10 @@ InstallDir "$LOCALAPPDATA\Programs\Hamnevis"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-VIProductVersion 0.4.0.0
+VIProductVersion 0.5.0.0
 VIAddVersionKey ProductName "Hamnevis"
 VIAddVersionKey FileDescription "Hamnevis setup"
-VIAddVersionKey FileVersion "0.4.0"
+VIAddVersionKey FileVersion "0.5.0"
 VIAddVersionKey LegalCopyright "See LICENSES.txt"
 ; the language chosen here is also the program's own; it is remembered for updates and removal
 !define MUI_LANGDLL_REGISTRY_ROOT HKCU
@@ -120,7 +120,9 @@ Section
   ${EndIf}
   WriteRegStr HKCU "${KEY}" Language $LANGUAGE
   WriteRegStr HKCU "${KEY}" DisplayName "$(AppName)"
-  WriteRegStr HKCU "${KEY}" DisplayVersion "0.4.0"
+  WriteRegStr HKCU "${KEY}" Publisher "Tabaghe AI"
+  WriteRegStr HKCU "${KEY}" URLInfoAbout "https://tabagheai.ir/hamnevis/"
+  WriteRegStr HKCU "${KEY}" DisplayVersion "0.5.0"
   WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\Hamnevis.exe"
   WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${KEY}" QuietUninstallString '"$INSTDIR\Uninstall.exe" /S'

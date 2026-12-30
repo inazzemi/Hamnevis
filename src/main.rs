@@ -17,6 +17,7 @@ mod lang;
 mod links;
 #[cfg(windows)]
 mod mic;
+mod resample;
 mod store;
 #[cfg(windows)]
 mod ui;

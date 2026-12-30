@@ -6,9 +6,15 @@ Speak, and the text is typed where your cursor is, in any program. Or open a rec
 
 ![The main window and the settings in Persian, and the indicator while dictating](docs/preview.png)
 
-For Windows. Hamnevis (هم‌نویس) is Persian for one who writes along with you. It is not affiliated with Telegram; it is built on [tinyasr](https://github.com/dkaraush/tinyasr) and its open [models](https://huggingface.co/TelegramMessenger/TinyASR).
+The first floor of [Tabaghe AI](https://tabagheai.ir). For Windows, and [in the browser](#in-the-browser). Hamnevis (هم‌نویس) is Persian for one who writes along with you. It is not affiliated with Telegram; it is built on [tinyasr](https://github.com/dkaraush/tinyasr) and its open [models](https://huggingface.co/TelegramMessenger/TinyASR).
+
+## Download
+
+[**Hamnevis-Setup.exe**](https://github.com/inazzemi/Hamnevis/releases/latest) for 64-bit Windows 10 or 11 (1.8 MB; no administrator password needed). It is not code-signed, so Windows will probably warn about an unknown publisher: **More info**, then **Run anyway**.
 
 ## فارسی
+
+[**دانلود برای ویندوز**](https://github.com/inazzemi/Hamnevis/releases/latest) (ویندوز ۱۰ یا ۱۱، ۶۴ بیتی). چون برنامه امضای دیجیتال نداره، ویندوز احتمالاً هشدار میده؛ **More info** و بعد **Run anyway** رو بزن.
 
 برنامه کامل فارسی و راست‌به‌چپه. موقع نصب «فارسی» رو انتخاب کن؛ بعداً هم از «تنظیمات» میشه عوضش کرد.
 
@@ -34,6 +40,12 @@ English or Persian (right to left), chosen in the installer and under **Settings
 
 Sound is never saved or sent. The app goes online only to download a language you choose, and checks every download against a built-in SHA-256. It registers one system hot key and does not watch the keyboard.
 
+## In the browser
+
+[web/](web/) is a page for speaking into a text box, or getting the text of a recording, on a computer or phone. The recognition runs inside the browser (WebAssembly), so there is no server beyond one for plain files, and the sound stays on the device. After the first download it opens without internet. It cannot type into other programs; that is what the Windows program is for.
+
+Build it with `web/build.sh`, then put these on any https site, in any folder: the files of `web/` without `engine/` and `build.sh`. To try it here: `python3 -m http.server -d web 8737`, and open `http://localhost:8737`. Browsers allow the microphone only on https or localhost.
+
 ## Build
 
 You need Rust and [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) on the `PATH`. This is how it is built on a Mac; other systems and the MSVC toolchain are untested.
@@ -52,8 +64,10 @@ makensis -DAPP=target/x86_64-pc-windows-gnullvm/release/Hamnevis.exe -DOUT=Hamne
 
 ## Status
 
-Tested under Wine, not yet on a real Windows PC or with a real microphone. 64-bit Windows 10 or 11.
+Tested under Wine and, for the browser version, in Chrome, both with a simulated microphone; not yet on a real Windows PC, on a phone, or in Safari and Firefox. Reports are welcome in [Issues](https://github.com/inazzemi/Hamnevis/issues).
+
+On 26 clearly spoken Persian sentences from [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0), 7.1% of the words came out wrong, in both versions. Expect more in noise or far from the microphone.
 
 ## Licenses
 
-`tinyasr/` is an unmodified copy of [tinyasr](https://github.com/dkaraush/tinyasr) at commit `c2e03f2`, under Apache-2.0. The Persian interface uses the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font, under the [SIL Open Font License](res/fonts/OFL.txt). The other software in the program is listed in [LICENSES.txt](LICENSES.txt).
+Hamnevis itself, for Windows and for the browser, is under the [Apache License 2.0](LICENSE). `tinyasr/` is an unmodified copy of [tinyasr](https://github.com/dkaraush/tinyasr) at commit `c2e03f2`, under Apache-2.0. The Persian interface uses the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font, under the [SIL Open Font License](res/fonts/OFL.txt). The other software in the program is listed in [LICENSES.txt](LICENSES.txt).

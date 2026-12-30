@@ -1,0 +1,12 @@
+# For Apache and LiteSpeed. The rest of the site may forbid the microphone; this folder needs it, for itself only.
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+  Header always unset Permissions-Policy
+  Header set Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+  # always ask whether there is a newer version (a quick 304 if not); sw.js keeps the page for offline use
+  Header set Cache-Control "no-cache"
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+  AddType application/manifest+json .webmanifest
+</IfModule>

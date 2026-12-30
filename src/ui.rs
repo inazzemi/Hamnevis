@@ -27,6 +27,7 @@ const WM_WORK: u32 = WM_APP + 1; // lparam: Box<Msg> from the worker thread
 const WM_LANG: u32 = WM_APP + 5; // the program changes its own language
 const WM_FRONT: u32 = WM_APP + 4; // Hamnevis was started again: show this window
 
+const MAKER: usize = 100;
 const PILL: usize = 101; // the language, top left
 const CHOOSE: usize = 102;
 const GET: usize = 103;
@@ -53,7 +54,7 @@ const HEAD: usize = 123;
 const SUB: usize = 124;
 const NOTE: usize = 125;
 
-const BUTTONS: [(usize, &str); 19] = [
+const BUTTONS: [(usize, &str); 20] = [
     (PILL, "Language"),
     (CHOOSE, "Choose language"),
     (GET, "Download"),
@@ -71,11 +72,12 @@ const BUTTONS: [(usize, &str); 19] = [
     (BOOT, ""),
     (UILANG, ""),
     (DONE, "Done"),
+    (MAKER, "Tabaghe AI"),
     (LINKEDIN, "LinkedIn"),
     (TWITTER, "X (Twitter)"),
 ];
 const ROWS: [usize; 4] = [SWITCH, KEYS, BOOT, UILANG]; // the dictation settings: "name: value", drawn as a line of the card
-const LINKS: [(usize, &str); 2] = [(LINKEDIN, links::LINKEDIN), (TWITTER, links::TWITTER)];
+const LINKS: [(usize, &str); 3] = [(MAKER, links::HOME), (LINKEDIN, links::LINKEDIN), (TWITTER, links::TWITTER)];
 
 enum Msg {
     Recorded,
@@ -529,11 +531,13 @@ impl App {
         }
         if [LINKEDIN, TWITTER].contains(&id) {
             (line, ink) = (None, t.accent);
+        } else if id == MAKER {
+            (fill, line, ink) = (if hot || down { 0xffdf70 } else { 0xffd23f }, None, 0x111833); // the colors of tabagheai.ir
         }
         draw::buffered(d.hDC, d.rcItem, |dc, r| {
             let c = Canvas::new(dc);
             c.fill(r, if in_card { t.card } else { t.bg });
-            c.round(r, p(if id == PILL { 18 } else { 10 }), Some(fill), line, false, p(1));
+            c.round(r, p(if [PILL, MAKER].contains(&id) { 18 } else { 10 }), Some(fill), line, false, p(1));
             if d.itemState & ODS_FOCUS != 0 && self.keys.get() {
                 let i = p(3);
                 c.round(RECT { left: r.left + i, top: r.top + i, right: r.right - i, bottom: r.bottom - i }, p(if id == PILL { 15 } else { 7 }), None, Some(ink), false, p(1));
@@ -975,7 +979,7 @@ impl App {
             UILANG => unsafe {
                 PostMessageW(self.wnd.get(), WM_LANG, 0, 0);
             },
-            LINKEDIN | TWITTER => {
+            MAKER | LINKEDIN | TWITTER => {
                 let to = wide(LINKS.iter().find(|l| l.0 == id).unwrap().1);
                 // SAFETY: a fixed https address, zero-terminated; opens in the browser.
                 unsafe { ShellExecuteW(self.wnd.get(), w!("open"), to.as_ptr(), null(), null(), SW_SHOWNORMAL) };

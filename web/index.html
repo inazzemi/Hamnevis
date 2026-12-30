@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تایپ صوتی فارسی، رایگان و آفلاین | هم‌نویس، از طبقه AI</title>
+<meta name="description" content="حرف بزنید تا به فارسی نوشته شود. تبدیل گفتار و فایل صوتی به متن داخل مرورگر، رایگان، بدون ثبت‌نام و بدون فرستادن صدا به سرور.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)">
+<!-- the page may talk to nobody but its own site and the place the models are downloaded from -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://tabagheai.ir/hamnevis/">
+<meta property="og:type" content="website"><meta property="og:locale" content="fa_IR"><meta property="og:site_name" content="طبقه AI">
+<meta property="og:title" content="هم‌نویس: حرف بزن، نوشته می‌شود"><meta property="og:description" content="تایپ صوتی فارسی؛ رایگان، آفلاین و روی دستگاه خودتان.">
+<meta property="og:url" content="https://tabagheai.ir/hamnevis/"><meta property="og:image" content="https://tabagheai.ir/hamnevis/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"هم‌نویس","alternateName":"Hamnevis","url":"https://tabagheai.ir/hamnevis/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows 10, Windows 11","inLanguage":"fa","description":"تایپ صوتی فارسی و تبدیل فایل صوتی به متن، رایگان و آفلاین.","offers":{"@type":"Offer","price":"0","priceCurrency":"IRR"},"publisher":{"@type":"Organization","name":"طبقه AI","url":"https://tabagheai.ir/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هم‌نویس رایگان است؟","acceptedAnswer":{"@type":"Answer","text":"بله. نسخه‌ی مرورگر و نسخه‌ی ویندوز هر دو رایگان‌اند و کد برنامه روی گیت‌هاب است."}},{"@type":"Question","name":"صدای من جایی فرستاده یا ذخیره می‌شود؟","acceptedAnswer":{"@type":"Answer","text":"نه. تبدیل صدا به متن روی دستگاه خودتان انجام می‌شود و صدا به هیچ سروری فرستاده نمی‌شود."}},{"@type":"Question","name":"بدون اینترنت هم کار می‌کند؟","acceptedAnswer":{"@type":"Answer","text":"بله. زبان فارسی یک بار دانلود می‌شود (۳۹ مگابایت) و بعد از آن به اینترنت نیازی نیست."}},{"@type":"Question","name":"فایل صوتی را هم به متن تبدیل می‌کند؟","acceptedAnswer":{"@type":"Answer","text":"بله. دکمه‌ی «فایل صوتی» را بزنید یا فایل را روی صفحه رها کنید. بیشتر فرمت‌ها مثل MP3، M4A، OGG و MP4 پشتیبانی می‌شوند."}},{"@type":"Question","name":"چقدر دقیق است؟","acceptedAnswer":{"@type":"Answer","text":"در آزمایش ما روی ۲۶ جمله‌ی فارسی با صدای واضح، حدود ۷ درصد کلمه‌ها اشتباه نوشته شد. در جای شلوغ یا با میکروفون دور، خطا بیشتر می‌شود؛ متن‌های مهم را بازبینی کنید."}},{"@type":"Question","name":"مدل تشخیص گفتارش چیست؟","acceptedAnswer":{"@type":"Answer","text":"هم‌نویس بر پایه‌ی TinyASR است، مدل بازی که تلگرام منتشر کرده. هم‌نویس محصول تلگرام نیست و وابستگی به آن ندارد."}}]}]}</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="screen">
+<header>
+  <h1><img src="icon.svg" alt="" width="36" height="36">هم‌نویس <small>تایپ صوتی فارسی</small></h1>
+  <label class="language"><span class="hidden">زبان گفتار</span><select id="language"></select></label>
+</header>
+<main>
+  <section id="get" hidden>
+    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <h2 id="get-title"></h2>
+    <p id="get-text" role="status"></p>
+    <button id="download" class="primary"></button>
+    <progress id="progress" max="1" value="0" aria-label="پیشرفت دانلود" hidden></progress>
+  </section>
+  <section id="write" hidden>
+    <textarea id="text" placeholder="متن شما اینجا نوشته می‌شود" aria-label="متن" spellcheck="false"></textarea>
+    <div class="actions">
+      <button id="copy" class="primary">کپی</button>
+      <button id="share" hidden>فرستادن</button>
+      <button id="save">ذخیره</button>
+      <button id="new">جدید</button>
+    </div>
+    <div class="speak">
+      <button id="cancel">لغو</button>
+      <button id="mic" aria-describedby="status">
+        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+        <span class="hidden">ضبط صدا</span>
+      </button>
+      <span><input id="file" type="file" accept="audio/*,video/*,.ogg,.opus,.m4a" class="hidden"><label class="button" for="file" id="open">فایل صوتی</label></span>
+      <p id="status" role="status"></p>
+    </div>
+  </section>
+</main>
+<div class="under"><p>صدای شما از این دستگاه بیرون نمی‌رود.</p><a class="home" href="../"><img src="tabaghe.svg" alt="" width="18" height="18">طبقه‌ی اول از طبقه AI</a></div>
+</div>
+<article>
+  <h2>تایپ صوتی فارسی، روی دستگاه خودتان</h2>
+  <p>هم‌نویس حرف‌های شما را به متن فارسی تبدیل می‌کند؛ رایگان، بدون ثبت‌نام و بدون فرستادن صدا به سرور. می‌توانید مستقیم حرف بزنید یا یک فایل صوتی یا ویدیو بدهید و متنش را بگیرید.</p>
+  <ol>
+    <li><b>یک بار دانلود کنید.</b> زبان فارسی ۳۹ مگابایت است و در مرورگر می‌ماند.</li>
+    <li><b>دکمه را نگه دارید و حرف بزنید.</b> یا یک بار بزنید تا دستتان آزاد باشد.</li>
+    <li><b>متن را بردارید.</b> ویرایش کنید، کپی کنید یا بفرستید.</li>
+  </ol>
+  <h2>مرورگر یا ویندوز؟</h2>
+  <div class="two">
+    <div><h3>نسخه‌ی مرورگر</h3><p>همین صفحه. روی کامپیوتر و گوشی باز می‌شود و نصب نمی‌خواهد. متن داخل همین صفحه نوشته می‌شود.</p></div>
+    <div><h3>نسخه‌ی ویندوز</h3><p>در هر برنامه‌ای، از Word تا تلگرام، کلید <bdi dir="ltr">Ctrl + Space</bdi> را نگه می‌دارید و متن همان‌جا نوشته می‌شود.</p><p><a class="button" href="https://github.com/inazzemi/Hamnevis/releases/latest">دانلود برای ویندوز</a></p></div>
+  </div>
+  <h2>پرسش‌های رایج</h2>
+  <details><summary>هم‌نویس رایگان است؟</summary><p>بله. نسخه‌ی مرورگر و نسخه‌ی ویندوز هر دو رایگان‌اند و کد برنامه روی گیت‌هاب است.</p></details>
+  <details><summary>صدای من جایی فرستاده یا ذخیره می‌شود؟</summary><p>نه. تبدیل صدا به متن روی دستگاه خودتان انجام می‌شود و صدا به هیچ سروری فرستاده نمی‌شود.</p></details>
+  <details><summary>بدون اینترنت هم کار می‌کند؟</summary><p>بله. زبان فارسی یک بار دانلود می‌شود (۳۹ مگابایت) و بعد از آن به اینترنت نیازی نیست.</p></details>
+  <details><summary>فایل صوتی را هم به متن تبدیل می‌کند؟</summary><p>بله. دکمه‌ی «فایل صوتی» را بزنید یا فایل را روی صفحه رها کنید. بیشتر فرمت‌ها مثل MP3، M4A، OGG و MP4 پشتیبانی می‌شوند.</p></details>
+  <details><summary>چقدر دقیق است؟</summary><p>در آزمایش ما روی ۲۶ جمله‌ی فارسی با صدای واضح، حدود ۷ درصد کلمه‌ها اشتباه نوشته شد. در جای شلوغ یا با میکروفون دور، خطا بیشتر می‌شود؛ متن‌های مهم را بازبینی کنید.</p></details>
+  <details><summary>مدل تشخیص گفتارش چیست؟</summary><p>هم‌نویس بر پایه‌ی TinyASR است، مدل بازی که تلگرام منتشر کرده. هم‌نویس محصول تلگرام نیست و وابستگی به آن ندارد.</p></details>
+</article>
+<footer>
+  <p>بر پایه‌ی مدل باز <a href="https://huggingface.co/TelegramMessenger/TinyASR">TinyASR</a> از تلگرام</p>
+  <nav><a href="https://github.com/inazzemi/Hamnevis">کد برنامه</a><a href="https://www.linkedin.com/in/mrnazemi/">لینکدین</a><a href="https://x.com/mrnazemi">توییتر</a></nav>
+</footer>
+<noscript><p>این صفحه به جاوااسکریپت نیاز دارد، چون تبدیل گفتار به متن داخل مرورگر شما انجام می‌شود.</p></noscript>
+</body>
+</html>

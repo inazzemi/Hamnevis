@@ -81,6 +81,7 @@ const TEXTS: &[(&str, &str)] = &[
     ("Copy", "کپی"),
     ("Settings", "تنظیمات"),
     ("Done", "تمام"),
+    ("Tabaghe AI", "طبقه AI"),
     ("LinkedIn", "لینکدین"),
     ("X (Twitter)", "توییتر (X)"),
     // the window
