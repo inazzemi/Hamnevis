@@ -1,45 +1,62 @@
-; Builds TinyASR-Setup.exe. Installs for the current user only, so it needs no administrator password.
-; makensis /DAPP=path\TinyASR.exe /DOUT=path\TinyASR-Setup.exe /DLICENSES=path\LICENSES.txt installer.nsi
+﻿; Builds Hamnevis-Setup.exe. Installs for the current user only, so it needs no administrator password.
+; makensis /DAPP=path\Hamnevis.exe /DOUT=path\Hamnevis-Setup.exe /DLICENSES=path\LICENSES.txt installer.nsi
 Unicode true
 !include MUI2.nsh
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TinyASR"
-Name "TinyASR"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Hamnevis"
+Name "$(AppName)"
+BrandingText " "
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\TinyASR"
+InstallDir "$LOCALAPPDATA\Programs\Hamnevis"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-VIProductVersion 0.2.0.0
-VIAddVersionKey ProductName "TinyASR"
-VIAddVersionKey FileDescription "TinyASR setup"
-VIAddVersionKey FileVersion "0.2.0"
+VIProductVersion 0.4.0.0
+VIAddVersionKey ProductName "Hamnevis"
+VIAddVersionKey FileDescription "Hamnevis setup"
+VIAddVersionKey FileVersion "0.4.0"
 VIAddVersionKey LegalCopyright "See LICENSES.txt"
+; the language chosen here is also the program's own; it is remembered for updates and removal
+!define MUI_LANGDLL_REGISTRY_ROOT HKCU
+!define MUI_LANGDLL_REGISTRY_KEY "${KEY}"
+!define MUI_LANGDLL_REGISTRY_VALUENAME "Language"
+!define MUI_LANGDLL_WINDOWTITLE "هم‌نویس  Hamnevis"
+!define MUI_LANGDLL_INFO "زبان برنامه را انتخاب کنید$\nChoose the language"
 !define MUI_ICON "res\app.ico"
 !define MUI_UNICON "res\app.ico"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\TinyASR.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Hamnevis.exe"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Farsi"
+!insertmacro MUI_RESERVEFILE_LANGDLL
+LangString AppName ${LANG_ENGLISH} "Hamnevis"
+LangString AppName ${LANG_FARSI} "هم‌نویس"
+LangString Running ${LANG_ENGLISH} "Hamnevis is running. Press OK to close it and go on."
+LangString Running ${LANG_FARSI} "هم‌نویس در حال اجراست. برای بستن آن و ادامه، OK را بزنید."
+LangString Stuck ${LANG_ENGLISH} "Hamnevis could not be closed. Quit it from its icon next to the clock, then run this again."
+LangString Stuck ${LANG_FARSI} "هم‌نویس بسته نشد. از نماد کنار ساعت از آن خارج شوید و دوباره امتحان کنید."
+LangString Only64 ${LANG_ENGLISH} "Hamnevis needs 64-bit Windows 10 or 11."
+LangString Only64 ${LANG_FARSI} "هم‌نویس به ویندوز ۱۰ یا ۱۱ شصت‌وچهاربیتی نیاز دارد."
 
-!macro CLOSED
+!macro CLOSED CLASS
   ; the program cannot be replaced or removed while it runs
-  FindWindow $0 "TinyASRWindow"
+  FindWindow $0 "${CLASS}"
   ${If} $0 <> 0
     ; 1: quit, do not just hide the window
-    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "TinyASR is running. Press OK to close it and go on." /SD IDCANCEL IDOK +2
+    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION $(Running) /SD IDCANCEL IDOK +2
     Abort
     SendMessage $0 ${WM_CLOSE} 1 0 /TIMEOUT=5000
     ${ForEach} $1 1 20 + 1
-      FindWindow $0 "TinyASRWindow"
+      FindWindow $0 "${CLASS}"
       ${If} $0 = 0
         ${Break}
       ${EndIf}
       Sleep 200
     ${Next}
     ${If} $0 <> 0
-      MessageBox MB_OK|MB_ICONSTOP "TinyASR could not be closed. Quit it from its icon next to the clock, then run this again." /SD IDOK
+      MessageBox MB_OK|MB_ICONSTOP $(Stuck) /SD IDOK
       Abort
     ${EndIf}
     Sleep 500 ; until its file is free
@@ -47,26 +64,64 @@ VIAddVersionKey LegalCopyright "See LICENSES.txt"
 !macroend
 !include LogicLib.nsh
 Function .onInit
-  !insertmacro CLOSED
+  !insertmacro MUI_LANGDLL_DISPLAY
+  !insertmacro CLOSED "HamnevisWindow"
+  !insertmacro CLOSED "TinyASRWindow"
   ${IfNot} ${FileExists} "$WINDIR\SysWOW64\*.*"
-    MessageBox MB_OK|MB_ICONSTOP "TinyASR needs 64-bit Windows 10 or 11." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP $(Only64) /SD IDOK
     Abort
   ${EndIf}
 FunctionEnd
 Function un.onInit
-  !insertmacro CLOSED
+  !insertmacro MUI_UNGETLANGUAGE
+  !insertmacro CLOSED "HamnevisWindow"
 FunctionEnd
 
 Section
   SetOutPath "$INSTDIR"
-  File "/oname=TinyASR.exe" "${APP}"
+  File "/oname=Hamnevis.exe" "${APP}"
   File "/oname=LICENSES.txt" "${LICENSES}"
+  ; up to version 0.3 the program was called TinyASR: its place is taken, and its languages and settings are kept
+  StrCpy $2 "$LOCALAPPDATA\Programs\TinyASR"
+  ${If} ${FileExists} "$2\TinyASR.exe"
+    Delete "$2\TinyASR.exe"
+    Delete "$2\LICENSES.txt"
+    Delete "$2\Uninstall.exe"
+    RMDir "$2"
+    Delete "$SMPROGRAMS\TinyASR.lnk"
+    Delete "$DESKTOP\TinyASR.lnk"
+    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\TinyASR"
+    ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TinyASR"
+    ${If} $1 != ""
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TinyASR"
+      WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hamnevis" '"$INSTDIR\Hamnevis.exe" --tray'
+    ${EndIf}
+    ${IfNot} ${FileExists} "$LOCALAPPDATA\Hamnevis\*.*"
+      Rename "$LOCALAPPDATA\TinyASR" "$LOCALAPPDATA\Hamnevis"
+    ${EndIf}
+  ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\TinyASR.lnk" "$INSTDIR\TinyASR.exe"
-  CreateShortcut "$DESKTOP\TinyASR.lnk" "$INSTDIR\TinyASR.exe"
-  WriteRegStr HKCU "${KEY}" DisplayName "TinyASR"
-  WriteRegStr HKCU "${KEY}" DisplayVersion "0.2.0"
-  WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\TinyASR.exe"
+  Delete "$SMPROGRAMS\Hamnevis.lnk"
+  Delete "$DESKTOP\Hamnevis.lnk"
+  Delete "$SMPROGRAMS\هم‌نویس.lnk"
+  Delete "$DESKTOP\هم‌نویس.lnk"
+  CreateShortcut "$SMPROGRAMS\$(AppName).lnk" "$INSTDIR\Hamnevis.exe"
+  CreateShortcut "$DESKTOP\$(AppName).lnk" "$INSTDIR\Hamnevis.exe"
+  ; only the first time: later it is changed in the program
+  ${IfNot} ${FileExists} "$LOCALAPPDATA\Hamnevis\ui.txt"
+    CreateDirectory "$LOCALAPPDATA\Hamnevis"
+    FileOpen $1 "$LOCALAPPDATA\Hamnevis\ui.txt" w
+    ${If} $LANGUAGE = ${LANG_FARSI}
+      FileWrite $1 "fa"
+    ${Else}
+      FileWrite $1 "en"
+    ${EndIf}
+    FileClose $1
+  ${EndIf}
+  WriteRegStr HKCU "${KEY}" Language $LANGUAGE
+  WriteRegStr HKCU "${KEY}" DisplayName "$(AppName)"
+  WriteRegStr HKCU "${KEY}" DisplayVersion "0.4.0"
+  WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\Hamnevis.exe"
   WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${KEY}" QuietUninstallString '"$INSTDIR\Uninstall.exe" /S'
   WriteRegDWORD HKCU "${KEY}" NoModify 1
@@ -75,20 +130,23 @@ SectionEnd
 
 Section Uninstall
   ; only what this program put there: itself, its shortcuts, and the downloaded languages
-  Delete "$INSTDIR\TinyASR.exe"
+  Delete "$INSTDIR\Hamnevis.exe"
   Delete "$INSTDIR\LICENSES.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\TinyASR.lnk"
-  Delete "$DESKTOP\TinyASR.lnk"
-  Delete "$LOCALAPPDATA\TinyASR\models\*.tzf"
-  Delete "$LOCALAPPDATA\TinyASR\models\*.part"
-  Delete "$LOCALAPPDATA\TinyASR\models\silero_vad.onnx"
-  Delete "$LOCALAPPDATA\TinyASR\models\tinypar.tpar"
-  RMDir "$LOCALAPPDATA\TinyASR\models"
-  Delete "$LOCALAPPDATA\TinyASR\language.txt"
-  Delete "$LOCALAPPDATA\TinyASR\dictation.txt"
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TinyASR"
-  RMDir "$LOCALAPPDATA\TinyASR"
+  Delete "$SMPROGRAMS\Hamnevis.lnk"
+  Delete "$DESKTOP\Hamnevis.lnk"
+  Delete "$SMPROGRAMS\هم‌نویس.lnk"
+  Delete "$DESKTOP\هم‌نویس.lnk"
+  Delete "$LOCALAPPDATA\Hamnevis\models\*.tzf"
+  Delete "$LOCALAPPDATA\Hamnevis\models\*.part"
+  Delete "$LOCALAPPDATA\Hamnevis\models\silero_vad.onnx"
+  Delete "$LOCALAPPDATA\Hamnevis\models\tinypar.tpar"
+  RMDir "$LOCALAPPDATA\Hamnevis\models"
+  Delete "$LOCALAPPDATA\Hamnevis\language.txt"
+  Delete "$LOCALAPPDATA\Hamnevis\dictation.txt"
+  Delete "$LOCALAPPDATA\Hamnevis\ui.txt"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Hamnevis"
+  RMDir "$LOCALAPPDATA\Hamnevis"
   DeleteRegKey HKCU "${KEY}"
 SectionEnd

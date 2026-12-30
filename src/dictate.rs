@@ -3,6 +3,7 @@
 use crate::catalog::Lang;
 use crate::draw::{self, Fonts, Theme};
 use crate::engine::{self, Input};
+use crate::lang::{t, tf};
 use crate::{mic, store};
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
@@ -62,13 +63,13 @@ impl Shortcut {
         let letter = (b'A' as u16..=b'Z' as u16).contains(&vk) || (b'0' as u16..=b'9' as u16).contains(&vk);
         let plain = self.mods & !MOD_SHIFT == 0;
         if [VK_RETURN, VK_TAB, VK_BACK, VK_DELETE, VK_ESCAPE].contains(&vk) {
-            return Err("That key is needed for typing. Try another.");
+            return Err(t("That key is needed for typing. Try another."));
         }
         if letter && self.mods.count_ones() < 2 {
-            return Err("With a letter, hold two of Ctrl, Alt, Shift, Win.");
+            return Err(t("With a letter, hold two of Ctrl, Alt, Shift, Win."));
         }
         if plain && !(VK_F1..=VK_F24).contains(&vk) && ![VK_PAUSE, VK_SCROLL].contains(&vk) {
-            return Err("Hold Ctrl, Alt or Win with that key.");
+            return Err(t("Hold Ctrl, Alt or Win with that key."));
         }
         Ok(())
     }
@@ -152,10 +153,10 @@ impl Dictation {
         self.wnd.set(wnd);
         // SAFETY: standard window creation.
         unsafe {
-            let class = WNDCLASSW { lpfnWndProc: Some(DefWindowProcW), hInstance: GetModuleHandleW(null()), lpszClassName: w!("TinyASRPill"), ..std::mem::zeroed() };
+            let class = WNDCLASSW { lpfnWndProc: Some(DefWindowProcW), hInstance: GetModuleHandleW(null()), lpszClassName: w!("HamnevisPill"), ..std::mem::zeroed() };
             RegisterClassW(&class);
             let ex = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
-            self.pill.set(CreateWindowExW(ex, w!("TinyASRPill"), w!("TinyASR dictation"), WS_POPUP, 0, 0, 1, 1, null_mut(), null_mut(), class.hInstance, null()));
+            self.pill.set(CreateWindowExW(ex, w!("HamnevisPill"), w!("Hamnevis dictation"), WS_POPUP, 0, 0, 1, 1, null_mut(), null_mut(), class.hInstance, null()));
         }
         let s = std::fs::read_to_string(store::home().join("dictation.txt")).unwrap_or_default();
         if let [on, mods, vk, told] = s.split_whitespace().collect::<Vec<_>>()[..]
@@ -168,7 +169,7 @@ impl Dictation {
         }
         self.apply();
         if self.taken.get() {
-            self.say(&format!("{} is taken by another program. Choose another in TinyASR.", self.key.get().name()));
+            self.say(&tf("{} is taken by another program. Choose another in Hamnevis.", &self.key.get().name()));
         }
     }
 
@@ -217,7 +218,7 @@ impl Dictation {
         }
         self.key.set(old);
         self.apply();
-        r.and(Err(format!("{} is taken by another program.", k.name())))
+        r.and(Err(tf("{} is taken by another program.", &k.name())))
     }
 
     pub fn tray(&self, what: u32, balloon: Option<(&str, &str)>) {
@@ -229,18 +230,19 @@ impl Dictation {
         // SAFETY: the structure is filled in as NIF_* say; the icon is shared.
         unsafe {
             let mut n: NOTIFYICONDATAW = std::mem::zeroed();
+            let mark = if crate::lang::fa() { "\u{200f}" } else { "" }; // reads right to left, though it may start with Latin letters
             n.cbSize = size_of::<NOTIFYICONDATAW>() as u32;
             n.hWnd = self.wnd.get();
             n.uID = 1;
             n.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
             n.uCallbackMessage = WM_TRAY;
             n.hIcon = LoadIconW(GetModuleHandleW(null()), 1 as *const u16);
-            put(&mut n.szTip, &format!("TinyASR: hold {} to dictate", self.key.get().name()));
+            put(&mut n.szTip, &(mark.to_string() + &tf("Hamnevis: hold {} to dictate", &self.key.get().name())));
             if let Some((title, text)) = balloon {
                 n.uFlags |= NIF_INFO;
                 n.dwInfoFlags = NIIF_NONE;
-                put(&mut n.szInfoTitle, title);
-                put(&mut n.szInfo, text);
+                put(&mut n.szInfoTitle, &(mark.to_string() + title));
+                put(&mut n.szInfo, &(mark.to_string() + text));
             }
             if Shell_NotifyIconW(what, &n) == 0 && what == NIM_ADD {
                 Shell_NotifyIconW(NIM_MODIFY, &n); // it was there already: only the tip changes
@@ -252,8 +254,8 @@ impl Dictation {
     pub fn stays(&self) {
         if !self.told.replace(true) {
             self.save();
-            let text = format!("Hold {} in any program and speak. To quit, right-click this icon.", self.key.get().name());
-            self.tray(NIM_MODIFY, Some(("Dictation is still on", &text)));
+            let text = tf("Hold {} in any program and speak. To quit, right-click this icon.", &self.key.get().name());
+            self.tray(NIM_MODIFY, Some((t("Dictation is still on"), &text)));
         }
     }
 
@@ -309,7 +311,7 @@ impl Dictation {
             None => {}
         }
         let Some(lang) = lang else {
-            return self.say("Choose and download a language in TinyASR first");
+            return self.say(t("Choose and download a language in Hamnevis first"));
         };
         // SAFETY: our own window; plain key events.
         unsafe {
@@ -377,11 +379,11 @@ impl Dictation {
                     !cancel.load(Relaxed)
                 })
             }));
-            let heard = heard.unwrap_or_else(|_| Err("Something went wrong. Please try again.".into()));
+            let heard = heard.unwrap_or_else(|_| Err(t("Something went wrong. Please try again.").into()));
             if heard.is_err() {
                 cancel.store(true, Relaxed); // nobody listens to the microphone any more
             }
-            let mic = mic.join().unwrap_or_else(|_| Err("The microphone stopped working.".into()));
+            let mic = mic.join().unwrap_or_else(|_| Err(t("The microphone stopped working.").into()));
             post(Msg::Done(heard.and(mic).map(|_| text)));
         });
     }
@@ -421,7 +423,7 @@ impl Dictation {
                         *self.last.borrow_mut() = text.trim_end().into();
                         *self.state.borrow_mut() = State::Ready { target, text, since: Instant::now() };
                     }
-                    Ok(_) => self.say("Nothing was heard"),
+                    Ok(_) => self.say(t("Nothing was heard")),
                     Err(e) => self.say(e.split(". ").next().unwrap_or(&e)),
                 }
                 self.show();
@@ -466,7 +468,7 @@ impl Dictation {
                 ours = Some(text);
             } else if late || !type_into(target, &text) {
                 copy(self.wnd.get(), text.trim_end());
-                self.say("Not typed, because the window changed. It is copied: press Ctrl + V.");
+                self.say(t("Not typed, because the window changed. It is copied: press Ctrl + V."));
             }
         }
         let over = self.notice.borrow().as_ref().is_some_and(|n| n.0 < Instant::now());
@@ -489,15 +491,15 @@ impl Dictation {
         let (mut words, mut hint, mut bars) = (String::new(), String::new(), None);
         match (&*self.state.borrow(), &*self.notice.borrow()) {
             (State::Listening { live: false, since, .. }, _) if since.elapsed() > Duration::from_millis(250) => {
-                (words, bars) = ("Starting the microphone".into(), Some(false));
+                (words, bars) = (t("Starting the microphone").into(), Some(false));
             }
             (State::Listening { live: true, free, .. }, _) => {
-                (words, bars) = ("Listening".into(), Some(true));
+                (words, bars) = (t("Listening").into(), Some(true));
                 if *free {
-                    hint = format!("{} to finish, Esc to cancel", self.key.get().name());
+                    hint = tf("{} to finish, Esc to cancel", &self.key.get().name());
                 }
             }
-            (State::Writing { .. } | State::Ready { .. }, _) => (words, bars) = ("Writing".into(), Some(false)),
+            (State::Writing { .. } | State::Ready { .. }, _) => (words, bars) = (t("Writing").into(), Some(false)),
             (State::Idle, Some((_, s))) => words = s.clone(),
             _ => {}
         }
@@ -540,12 +542,12 @@ impl Dictation {
                         let k = if live { self.level.get().0 * k * (0.75 + 0.25 * wave) } else { 0.2 + 0.5 * wave };
                         let (bw, bh) = (p(4), p(4) + (p(18) as f32 * k) as i32);
                         let x = p(18) + i as i32 * p(6);
-                        c.round(RECT { left: x, top: (tall - bh) / 2, right: x + bw, bottom: (tall - bh) / 2 + bh }, bw / 2, Some(if live { theme.danger } else { theme.accent }), None, false, 0);
+                        c.round(draw::mirror(RECT { left: x, top: (tall - bh) / 2, right: x + bw, bottom: (tall - bh) / 2 + bh }, w), bw / 2, Some(if live { theme.danger } else { theme.accent }), None, false, 0);
                     }
                 }
                 let r = RECT { left, top: 0, right: w - p(20), bottom: tall };
-                draw::text(dc, fonts.button, theme.text, &words, r, DT_LEFT | DT_END_ELLIPSIS);
-                draw::text(dc, fonts.body, theme.muted, &hint, RECT { left: (left + ww + p(12)).min(r.right), ..r }, DT_LEFT | DT_END_ELLIPSIS);
+                draw::text(dc, fonts.button, theme.text, &words, draw::mirror(r, w), DT_LEFT | DT_END_ELLIPSIS);
+                draw::text(dc, fonts.body, theme.muted, &hint, draw::mirror(RECT { left: (left + ww + p(12)).min(r.right), ..r }, w), DT_LEFT | DT_END_ELLIPSIS);
             });
             ShowWindow(h, SW_SHOWNOACTIVATE);
         }
@@ -610,10 +612,10 @@ fn copy(wnd: HWND, text: &str) {
 
 const RUN: *const u16 = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 
-/// Whether TinyASR starts with Windows (for this user), without its window.
+/// Whether Hamnevis starts with Windows (for this user), without its window.
 pub fn starts_with_windows() -> bool {
     // SAFETY: only asks whether the value is there.
-    unsafe { RegGetValueW(HKEY_CURRENT_USER, RUN, w!("TinyASR"), RRF_RT_REG_SZ, null_mut(), null_mut(), null_mut()) == 0 }
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, RUN, w!("Hamnevis"), RRF_RT_REG_SZ, null_mut(), null_mut(), null_mut()) == 0 }
 }
 pub fn start_with_windows(on: bool) {
     // SAFETY: lengths given, in bytes with the final zero.
@@ -622,9 +624,9 @@ pub fn start_with_windows(on: bool) {
             let mut b = vec![0u16; 32 * 1024];
             let n = GetModuleFileNameW(null_mut(), b.as_mut_ptr(), b.len() as u32) as usize;
             let s = wide(&format!("\"{}\" --tray", String::from_utf16_lossy(&b[..n])));
-            RegSetKeyValueW(HKEY_CURRENT_USER, RUN, w!("TinyASR"), REG_SZ, s.as_ptr() as *const _, s.len() as u32 * 2);
+            RegSetKeyValueW(HKEY_CURRENT_USER, RUN, w!("Hamnevis"), REG_SZ, s.as_ptr() as *const _, s.len() as u32 * 2);
         } else {
-            RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, w!("TinyASR"));
+            RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, w!("Hamnevis"));
         }
     }
 }

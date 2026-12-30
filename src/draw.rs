@@ -1,4 +1,5 @@
 //! Colors, fonts and smooth shapes.
+use crate::lang;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
@@ -143,6 +144,9 @@ impl Fonts {
         // SAFETY: zero-terminated names; the DC is released.
         let font = |px: i32, weight: u32| unsafe {
             let make = |name| CreateFontW(-px * dpi / 96, 0, 0, 0, weight as i32, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, CLEARTYPE_QUALITY as u32, 0, name);
+            if lang::fa() {
+                return make(if weight < 600 { w!("Vazirmatn") } else { w!("Vazirmatn SemiBold") });
+            }
             // the Windows 11 face if it is there, else Segoe UI
             let new = make(if px > 18 { w!("Segoe UI Variable Display") } else { w!("Segoe UI Variable Text") });
             let dc = GetDC(null_mut());
@@ -194,8 +198,14 @@ pub fn line_height(h: HWND, f: HFONT) -> i32 {
     })
 }
 
-/// One line of text, vertically centered.
+/// `r` as seen in a mirror `w` wide, when the program is in Persian.
+pub fn mirror(r: RECT, w: i32) -> RECT {
+    if lang::fa() { RECT { left: w - r.right, right: w - r.left, ..r } } else { r }
+}
+
+/// One line of text, vertically centered, or with DT_WORDBREAK several from the top. In Persian, DT_LEFT means the side where reading starts: the right.
 pub fn text(dc: HDC, f: HFONT, color: u32, s: &str, mut r: RECT, how: u32) {
+    let how = if !lang::fa() { how } else { DT_RTLREADING | if how & DT_CENTER == 0 { how ^ DT_RIGHT } else { how } };
     if s.is_empty() {
         return; // an empty string has no valid address to pass
     }
@@ -205,7 +215,8 @@ pub fn text(dc: HDC, f: HFONT, color: u32, s: &str, mut r: RECT, how: u32) {
         let old = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as _);
         SetTextColor(dc, cr(color));
-        DrawTextW(dc, s.as_ptr(), s.len() as i32, &mut r, how | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+        let lines = if how & DT_WORDBREAK == 0 { DT_SINGLELINE | DT_VCENTER } else { 0 };
+        DrawTextW(dc, s.as_ptr(), s.len() as i32, &mut r, how | lines | DT_NOPREFIX);
         SelectObject(dc, old);
     }
 }
@@ -255,7 +266,7 @@ pub fn floating(h: HWND, at: POINT, w: i32, tall: i32, paint: impl Fn(&Canvas, H
             }
         }
         #[cfg(feature = "shot")]
-        if let Some(p) = std::env::var("TINYASR_SHOT").ok() {
+        if let Some(p) = std::env::var("HAMNEVIS_SHOT").ok() {
             let _ = std::fs::write(p + &format!("pill-{w}x{tall}.bgra"), &*black);
         }
         let (size, zero) = (SIZE { cx: w, cy: tall }, POINT { x: 0, y: 0 });
@@ -276,6 +287,11 @@ pub fn init() {
         let (mut token, mut input): (usize, GdiplusStartupInput) = (0, std::mem::zeroed());
         input.GdiplusVersion = 1;
         GdiplusStartup(&mut token, &input, null_mut());
+        // for the Persian interface; only this program sees them, nothing is installed
+        for f in [&include_bytes!("../res/fonts/Vazirmatn-Regular.ttf")[..], include_bytes!("../res/fonts/Vazirmatn-SemiBold.ttf")] {
+            let mut n = 0;
+            AddFontMemResourceEx(f.as_ptr() as *const _, f.len() as u32, null(), &mut n);
+        }
         // Lets scroll bars and file dialogs follow dark mode. Windows has no documented call for it; this one (uxtheme
         // #135, SetPreferredAppMode) has meant the same since build 18362.
         let (mut b, mut n) = ([0u16; 16], 32u32);
@@ -365,7 +381,7 @@ impl Canvas {
     }
 }
 
-/// Test builds only: the window as raw pixels, in the file %TINYASR_SHOT%-<width>x<height>.bgra.
+/// Test builds only: the window as raw pixels, in the file %HAMNEVIS_SHOT%-<width>x<height>.bgra.
 #[cfg(feature = "shot")]
 pub fn shot(h: HWND) {
     // SAFETY: bitmap and buffer have the size of the window.
@@ -382,6 +398,6 @@ pub fn shot(h: HWND) {
         i.bmiHeader = BITMAPINFOHEADER { biSize: 40, biWidth: w, biHeight: -hh, biPlanes: 1, biBitCount: 32, ..std::mem::zeroed() };
         let mut px = vec![0u8; (w * hh * 4) as usize];
         GetDIBits(m, b, 0, hh as u32, px.as_mut_ptr() as *mut _, &mut i, DIB_RGB_COLORS);
-        std::fs::write(std::env::var("TINYASR_SHOT").unwrap() + &format!("-{w}x{hh}.bgra"), px).unwrap();
+        std::fs::write(std::env::var("HAMNEVIS_SHOT").unwrap() + &format!("-{w}x{hh}.bgra"), px).unwrap();
     }
 }

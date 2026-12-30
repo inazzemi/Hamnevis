@@ -1,4 +1,5 @@
 //! Any common audio or video file -> 16 kHz mono, handed over in pieces so long files need little memory.
+use crate::lang::{t, tf};
 use std::path::Path;
 use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
 use symphonia::core::errors::Error;
@@ -69,7 +70,7 @@ impl Drop for Opus {
 /// Decodes the file, calling `sink(audio, share of the file done)` until it returns false. Ok(true): the file broke off
 /// or is damaged, and only the part before that was read.
 pub fn decode(path: &Path, sink: &mut dyn FnMut(&[f32], f32) -> bool) -> Result<bool, String> {
-    let file = std::fs::File::open(path).map_err(|e| format!("Cannot open the file: {e}"))?;
+    let file = std::fs::File::open(path).map_err(|e| tf("Cannot open the file: {}", &e.to_string()))?;
     let mut hint = Hint::new();
     if let Some(x) = path.extension().and_then(|x| x.to_str()) {
         hint.with_extension(x);
@@ -77,10 +78,10 @@ pub fn decode(path: &Path, sink: &mut dyn FnMut(&[f32], f32) -> bool) -> Result<
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
     let mut format = symphonia::default::get_probe()
         .probe(&hint, mss, Default::default(), Default::default())
-        .map_err(|_| "This file is damaged or its type is not supported. Try MP3, M4A, WAV, OGG, FLAC, MP4 or MOV.".to_string())?;
-    let track = format.default_track(TrackType::Audio).ok_or("There is no sound in this file.")?;
+        .map_err(|_| t("This file is damaged or its type is not supported. Try MP3, M4A, WAV, OGG, FLAC, MP4 or MOV.").to_string())?;
+    let track = format.default_track(TrackType::Audio).ok_or(t("There is no sound in this file."))?;
     let (id, start, total) = (track.id, track.start_ts.get() as f64, track.duration.map_or(0.0, |d| d.get() as f64));
-    let unsupported = || "The sound in this file uses a format that is not supported.".to_string();
+    let unsupported = || t("The sound in this file uses a format that is not supported.").to_string();
     let params = track.codec_params.as_ref().and_then(|p| p.audio()).ok_or_else(unsupported)?;
     let mut opus = if params.codec == CODEC_ID_OPUS { Some(Opus::new()?) } else { None };
     let mut decoder = match opus {
@@ -144,7 +145,7 @@ pub fn decode(path: &Path, sink: &mut dyn FnMut(&[f32], f32) -> bool) -> Result<
     }
     rs.run(&[], true, &mut out);
     if !any {
-        return Err("No sound could be read from this file.".into());
+        return Err(t("No sound could be read from this file.").into());
     }
     sink(&out, 1.0);
     Ok(damaged)

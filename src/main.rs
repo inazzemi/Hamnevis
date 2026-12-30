@@ -1,7 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
-//! TinyASR for Windows: pick a language, download it once, then turn recordings into text offline.
+//! Hamnevis (هم‌نویس, "the one who writes along"), for Windows: pick a language, download it once, then turn recordings into text offline.
 //! Dictates into any program too (dictate.rs). `--tray`: start without showing the window.
-//! Also `TinyASR.exe --cli CODE FILE OUT.txt`: the same without a window (downloads the language if needed).
+//! Also `Hamnevis.exe --cli CODE FILE OUT.txt`: the same without a window (downloads the language if needed).
 mod audio;
 #[rustfmt::skip]
 mod catalog;
@@ -12,6 +12,9 @@ mod draw;
 mod engine;
 #[cfg(windows)]
 mod http;
+mod lang;
+#[cfg(windows)]
+mod links;
 #[cfg(windows)]
 mod mic;
 mod store;
@@ -19,7 +22,7 @@ mod store;
 mod ui;
 
 fn cli(a: &[String]) -> Result<String, String> {
-    let [code, file, ..] = a else { return Err("usage: TinyASR --cli CODE FILE OUT.txt".into()) };
+    let [code, file, ..] = a else { return Err("usage: Hamnevis --cli CODE FILE OUT.txt".into()) };
     let lang = catalog::LANGS.iter().find(|l| l.code.eq_ignore_ascii_case(code)).ok_or(format!("unknown language {code}"))?;
     if store::needed(lang) > 0 {
         store::download(lang, &mut |_| true)?;
@@ -46,6 +49,8 @@ fn main() {
         }
         std::process::exit(code);
     }
+    #[cfg(windows)]
+    lang::load();
     #[cfg(windows)]
     ui::run(args.first().is_some_and(|a| a == "--tray"));
     #[cfg(not(windows))]

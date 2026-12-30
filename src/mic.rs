@@ -1,5 +1,6 @@
 //! The default microphone, as 16 kHz mono (Windows converts).
 use crate::audio::RATE;
+use crate::lang::t;
 use std::ptr::null_mut;
 use windows_sys::Win32::Media::Audio::*;
 
@@ -19,7 +20,7 @@ pub fn record(go: &mut dyn FnMut(&[f32]) -> bool) -> Result<Vec<f32>, String> {
     let mut h: HWAVEIN = null_mut();
     // SAFETY: fmt and h are valid; no callback.
     if unsafe { waveInOpen(&mut h, WAVE_MAPPER, &fmt, 0, 0, CALLBACK_NULL) } != 0 {
-        return Err("No microphone could be opened. Check that one is connected, and that Settings > Privacy & security > Microphone lets desktop apps use it.".into());
+        return Err(t("No microphone could be opened. Check that one is connected, and that Settings > Privacy & security > Microphone lets desktop apps use it.").into());
     }
     let mut data = vec![[0i16; RATE as usize / 20]; 40]; // 2 s of slack
     let mut hdrs: Vec<WAVEHDR> = data
@@ -61,11 +62,11 @@ pub fn record(go: &mut dyn FnMut(&[f32]) -> bool) -> Result<Vec<f32>, String> {
         }
         waveInClose(h);
         if !started {
-            return Err("The microphone could not be started. Another program may be using it.".into());
+            return Err(t("The microphone could not be started. Another program may be using it.").into());
         }
     }
     if pcm.iter().all(|&x| x == 0.0) {
-        return Err("The microphone recorded only silence. Check that it is not muted, and that Settings > Privacy & security > Microphone lets desktop apps use it.".into());
+        return Err(t("The microphone recorded only silence. Check that it is not muted, and that Settings > Privacy & security > Microphone lets desktop apps use it.").into());
     }
     Ok(pcm)
 }

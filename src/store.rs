@@ -1,15 +1,16 @@
 //! The models on this computer: where they are, and how they get there. Every download is checked against the size and
 //! SHA-256 built into the program before it is used.
 use crate::catalog::{BASE, File, Lang, PACKS, PARA, VAD};
+use crate::lang::{t, tf};
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::PathBuf;
 
 pub fn home() -> PathBuf {
-    std::env::var_os("TINYASR_HOME")
+    std::env::var_os("HAMNEVIS_HOME")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("TinyASR")))
-        .unwrap_or_else(|| PathBuf::from("TinyASR-data"))
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Hamnevis")))
+        .unwrap_or_else(|| PathBuf::from("Hamnevis-data"))
 }
 
 pub fn path(f: &File) -> PathBuf {
@@ -28,10 +29,10 @@ pub fn needed(lang: &Lang) -> u64 {
 fn install(f: &File, gz: &[u8]) -> Result<(), String> {
     let hash: String = Sha256::digest(gz).iter().map(|b| format!("{b:02x}")).collect();
     if gz.len() as u64 != f.size || hash != f.sha256 {
-        return Err("The download was incomplete or altered, so it was thrown away. Please try again.".into());
+        return Err(t("The download was incomplete or altered, so it was thrown away. Please try again.").into());
     }
     let mut data = Vec::new();
-    flate2::read::GzDecoder::new(gz).read_to_end(&mut data).map_err(|e| format!("Cannot unpack the model: {e}"))?;
+    flate2::read::GzDecoder::new(gz).read_to_end(&mut data).map_err(|e| tf("Cannot unpack the model: {}", &e.to_string()))?;
     let (to, tmp) = (path(f), path(f).with_extension("part"));
     let write = || {
         std::fs::create_dir_all(to.parent().unwrap())?;
@@ -40,7 +41,7 @@ fn install(f: &File, gz: &[u8]) -> Result<(), String> {
     };
     write().map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
-        format!("Cannot save the model: {e}")
+        tf("Cannot save the model: {}", &e.to_string())
     })
 }
 

@@ -1,4 +1,5 @@
 //! Audio -> text with tinyasr.
+use crate::lang::{name, tf};
 use crate::{audio, catalog, store};
 use std::path::PathBuf;
 
@@ -16,7 +17,7 @@ pub enum Outcome {
 
 /// `report(share done, new text)`: called as the text grows; false cancels.
 pub fn transcribe(lang: &catalog::Lang, input: Input, report: &mut dyn FnMut(f32, &str) -> bool) -> Result<Outcome, String> {
-    let damaged_model = |e| format!("The {} model could not be loaded ({e}). Download it again.", lang.name);
+    let damaged_model = |_| tf("The {} model could not be loaded. Download it again.", name(lang));
     let mut models = tinyasr::Models::load_file(store::path(&catalog::PACKS[lang.pack]), store::path(&catalog::VAD)).map_err(damaged_model)?;
     models.set_para_file(Some(&store::path(&catalog::PARA))).map_err(damaged_model)?;
     models.set_threads(std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 4)));
